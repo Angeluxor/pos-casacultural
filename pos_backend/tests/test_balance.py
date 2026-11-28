@@ -229,6 +229,36 @@ def test_producto_no_valorizable_queda_fuera_del_inventario(client, token_admin)
     assert servicio["valorizar_inventario"] is True
 
 
+def test_reporte_inventario_respeta_la_casilla_de_valorizar(client, token_admin):
+    normal = _crear_producto(client, token_admin, "RI1", "Normal", 1000, stock=10)
+    relleno = _crear_producto(client, token_admin, "RI2", "Relleno", 6000, stock=1000)
+    client.put(
+        f"/api/productos/{relleno['id']}",
+        headers=auth(token_admin),
+        json={"valorizar_inventario": False},
+    )
+
+    resp = client.get("/api/reportes/inventario", headers=auth(token_admin))
+    assert resp.status_code == 200, resp.text
+    datos = resp.json()
+
+    # Los dos productos se listan, pero el de relleno no cuenta en los totales.
+    assert datos["productos"] == 2
+    assert datos["unidades_totales"] == 10
+    assert datos["valor_inventario"] == 10000
+    fila = {i["id"]: i for i in datos["items"]}
+    assert fila[normal["id"]]["cuenta_en_inventario"] is True
+    assert fila[normal["id"]]["valor"] == 10000
+    assert fila[relleno["id"]]["cuenta_en_inventario"] is False
+    assert fila[relleno["id"]]["valor"] == 0
+    assert fila[relleno["id"]]["stock"] == 1000
+
+    excel = client.get(
+        "/api/reportes/inventario/exportar?formato=excel", headers=auth(token_admin)
+    )
+    assert excel.status_code == 200, excel.text
+
+
 def test_pagar_compra_credito_descuenta_caja_y_quita_pasivo(client, token_admin):
     turno_id = _abrir_caja(client, token_admin, efectivo=0, banco=100000)
     producto = _crear_producto(client, token_admin, "BAL3", "Producto", 10000)

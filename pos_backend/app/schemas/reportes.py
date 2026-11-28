@@ -125,6 +125,9 @@ class FilaInventario(BaseModel):
     precio: float
     stock: int
     valor: float
+    # False si el producto está marcado como "no contar en el inventario"
+    # (servicios, preparaciones, stock de relleno): valor 0 y fuera de los totales.
+    cuenta_en_inventario: bool = True
 
 
 class ReporteInventario(BaseModel):

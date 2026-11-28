@@ -22,6 +22,11 @@ internos de desarrollo; no existen tags publicados de esas versiones.
   origen «Sin costo», y las notas del Balance informan cuántos son y cuánto
   serían a precio de venta, solo como referencia (`valor_inventario_precio_venta`).
   El costo de ventas del estado de resultados no cambia.
+- **El reporte de Inventario respeta la casilla de valorizar**: los productos
+  marcados como «no contar en el inventario» se siguen listando (con su stock),
+  pero su valor es 0, salen como «—» en pantalla, no entran en «Unidades en
+  inventario» ni en «Valor del inventario», y el Excel/PDF trae la columna
+  «En inventario» (Sí/No). Sigue valorando a precio de venta.
 
 ### Añadido
 

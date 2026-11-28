@@ -722,10 +722,17 @@ function InventarioReporte() {
                   {productos.map((i) => (
                     <tr key={i.id}>
                       <td>{i.codigo}</td>
-                      <td>{i.nombre}</td>
+                      <td>
+                        {i.nombre}
+                        {!i.cuenta_en_inventario && (
+                          <small className="ayuda"> · no cuenta en el inventario</small>
+                        )}
+                      </td>
                       <td className="derecha">{moneda.format(i.precio)}</td>
                       <td className="derecha">{i.stock}</td>
-                      <td className="derecha">{moneda.format(i.valor)}</td>
+                      <td className="derecha">
+                        {i.cuenta_en_inventario ? moneda.format(i.valor) : '—'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -513,32 +513,44 @@ def _resumen_caja(reporte: ReporteCaja) -> list[tuple[str, float | int]]:
 
 def _datos_inventario(db: Session) -> ReporteInventario:
     productos = db.query(Producto).order_by(Producto.nombre.asc()).all()
-    items = [
-        FilaInventario(
-            id=p.id,
-            codigo=p.codigo,
-            nombre=p.nombre,
-            precio=float(p.precio),
-            stock=int(p.stock),
-            valor=float(p.precio) * int(p.stock),
+    items = []
+    for p in productos:
+        cuenta = p.valorizar_inventario is not False
+        stock = int(p.stock)
+        items.append(
+            FilaInventario(
+                id=p.id,
+                codigo=p.codigo,
+                nombre=p.nombre,
+                precio=float(p.precio),
+                stock=stock,
+                valor=float(p.precio) * stock if cuenta else 0.0,
+                cuenta_en_inventario=cuenta,
+            )
         )
-        for p in productos
-    ]
+    contables = [i for i in items if i.cuenta_en_inventario]
     return ReporteInventario(
         generado=get_colombia_time(),
         productos=len(items),
-        unidades_totales=sum(i.stock for i in items),
-        valor_inventario=sum(i.valor for i in items),
+        unidades_totales=sum(i.stock for i in contables),
+        valor_inventario=sum(i.valor for i in contables),
         items=items,
     )
 
 
-HEADER_INVENTARIO = ["Código", "Producto", "Precio", "Stock", "Valor"]
+HEADER_INVENTARIO = ["Código", "Producto", "Precio", "Stock", "Valor", "En inventario"]
 
 
 def _filas_inventario(reporte: ReporteInventario) -> list[list]:
     return [
-        [i.codigo, i.nombre, i.precio, i.stock, i.valor]
+        [
+            i.codigo,
+            i.nombre,
+            i.precio,
+            i.stock,
+            i.valor,
+            "Sí" if i.cuenta_en_inventario else "No",
+        ]
         for i in reporte.items
     ]
 

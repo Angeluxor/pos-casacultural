@@ -128,6 +128,8 @@ export type FilaInventario = {
   precio: number
   stock: number
   valor: number
+  /** false si el producto está marcado como "no contar en el inventario". */
+  cuenta_en_inventario: boolean
 }
 
 export type ReporteInventario = {

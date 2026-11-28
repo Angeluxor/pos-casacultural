@@ -250,7 +250,7 @@ El filtro **Desde / Hasta** de los reportes con fechas trabaja con **días calen
 
 Así, **Reportes → Ventas** responde a "cuánto se vendió el día X" y **Reportes → Nómina** a "cuánto se descontó entre X e Y".
 
-> **Cartera** e **Inventario** no usan fechas: muestran el estado actual.
+> **Cartera** e **Inventario** no usan fechas: muestran el estado actual. En **Inventario**, los productos con la casilla «Contar este producto en el inventario del Balance» desmarcada se listan con su stock pero con valor «—» y no entran en los totales; el Excel/PDF trae la columna **En inventario** (Sí/No).
 
 ### Cierres de caja: el filtro es por apertura del turno
 
