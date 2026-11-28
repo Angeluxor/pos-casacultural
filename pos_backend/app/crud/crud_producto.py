@@ -94,6 +94,7 @@ def crear_producto(db: Session, producto: ProductoCreate, usuario_id: int):
         nombre=producto.nombre,
         precio=producto.precio,
         misma_unidad_compra_venta=producto.misma_unidad_compra_venta,
+        valorizar_inventario=producto.valorizar_inventario,
         stock=0,  # Comienza en 0, el Kardex ajusta el stock real
     )
     db.add(db_producto)

@@ -8,6 +8,8 @@ export type Producto = {
   precio: number
   stock: number
   misma_unidad_compra_venta: boolean
+  /** Si es false, no suma al inventario del Balance. */
+  valorizar_inventario: boolean
 }
 
 export type ProductoCreate = {
@@ -16,12 +18,14 @@ export type ProductoCreate = {
   precio: number
   stock_inicial: number
   misma_unidad_compra_venta?: boolean
+  valorizar_inventario?: boolean
 }
 
 export type ProductoUpdate = {
   nombre?: string
   precio?: number
   misma_unidad_compra_venta?: boolean
+  valorizar_inventario?: boolean
 }
 
 export type TipoMovimientoInventario =

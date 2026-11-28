@@ -11,8 +11,26 @@ internos de desarrollo; no existen tags publicados de esas versiones.
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **El inventario del Balance ya no usa el precio de venta como respaldo**
+  (ticket de feedback #14): un producto con stock pero sin costo registrado
+  dejaba de valorarse a costo y entraba por `stock × precio de venta`. Con
+  stocks «de relleno» (p. ej. 29.919 unidades de un producto sin costo) el
+  inventario llegó a $210,7 M, de los cuales $209,4 M eran de ese respaldo. Ahora
+  esos productos **no suman** al inventario: aparecen en la tabla con valor 0 y
+  origen «Sin costo», y las notas del Balance informan cuántos son y cuánto
+  serían a precio de venta, solo como referencia (`valor_inventario_precio_venta`).
+  El costo de ventas del estado de resultados no cambia.
+
 ### Añadido
 
+- **Excluir un producto del inventario del Balance** (ticket de feedback #14): la
+  casilla «Contar este producto en el inventario del Balance» en el formulario
+  de Productos (campo `productos.valorizar_inventario`, migración `0025`,
+  `true` por defecto). Desmarcada, el producto se puede vender normalmente pero
+  no suma al inventario (servicios, preparaciones, stock de relleno). El Balance
+  informa cuántos hay en `productos_no_valorizados`.
 - **Traslado efectivo ↔ banco** (ticket de feedback #13): el botón «Traslado
   efectivo ↔ banco» en Caja mueve dinero de un bolsillo al otro dentro del turno
   abierto (por ejemplo, el vuelto de un gasto pagado con un retiro del banco).

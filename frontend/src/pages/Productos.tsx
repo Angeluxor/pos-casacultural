@@ -227,6 +227,9 @@ function FormProducto({
   const [mismaUnidad, setMismaUnidad] = useState(
     producto?.misma_unidad_compra_venta ?? true,
   )
+  const [valorizar, setValorizar] = useState(
+    producto?.valorizar_inventario ?? true,
+  )
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
 
@@ -240,6 +243,7 @@ function FormProducto({
           nombre,
           precio: Number(precio),
           misma_unidad_compra_venta: mismaUnidad,
+          valorizar_inventario: valorizar,
         })
       } else {
         await crearProducto({
@@ -248,6 +252,7 @@ function FormProducto({
           precio: Number(precio),
           stock_inicial: Number(stockInicial),
           misma_unidad_compra_venta: mismaUnidad,
+          valorizar_inventario: valorizar,
         })
       }
       onGuardado()
@@ -308,6 +313,19 @@ function FormProducto({
         <p className="ayuda">
           Desmárcalo si compras por caja o paquete y vendes por unidad: en Costos
           no se mostrará la relación CMV/precio de ese producto.
+        </p>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={valorizar}
+            onChange={(e) => setValorizar(e.target.checked)}
+          />
+          Contar este producto en el inventario del Balance
+        </label>
+        <p className="ayuda">
+          Desmárcalo para servicios, preparaciones o productos con un stock
+          «de relleno» que no es inventario real: seguirás pudiendo venderlo,
+          pero no sumará al Balance.
         </p>
         <div className="acciones">
           <button type="button" className="boton boton--secundario" onClick={onCerrar}>

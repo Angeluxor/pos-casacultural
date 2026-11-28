@@ -28,7 +28,7 @@ const CLASE_ORIGEN: Record<string, string> = {
   'Costo promedio': 'badge badge--on',
   'Costo manual': 'badge badge--on',
   Receta: 'badge badge--info',
-  'Precio de venta': 'badge badge--warn',
+  'Sin costo': 'badge badge--warn',
 }
 
 function isoLocal(fecha: Date): string {
@@ -925,8 +925,18 @@ export function Balance() {
                 <li>
                   <span>Productos sin costo</span>
                   <strong>
-                    {datos.productos_sin_costo} valorizado(s) a precio de venta por{' '}
-                    {moneda.format(datos.valor_inventario_precio_venta)}
+                    {datos.productos_sin_costo} con stock no suma(n) al inventario; a
+                    precio de venta serían {moneda.format(datos.valor_inventario_precio_venta)}.
+                    Registra su costo en Ingresos o Costos.
+                  </strong>
+                </li>
+              )}
+              {datos.productos_no_valorizados > 0 && (
+                <li>
+                  <span>Productos fuera del inventario</span>
+                  <strong>
+                    {datos.productos_no_valorizados} marcado(s) como «no contar en el
+                    inventario»
                   </strong>
                 </li>
               )}

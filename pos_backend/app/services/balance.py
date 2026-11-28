@@ -8,8 +8,9 @@ Supuestos del cálculo:
   dinero sigue sumando al activo (no se cuenta dos veces) pero se resta del
   disponible para operación. Los aportes/retiros no son ingresos ni gastos.
 - **Cartera**: saldo pendiente de las facturas no anuladas.
-- **Inventario**: stock por costo promedio de las compras. Si un producto nunca
-  tuvo costo, se valoriza a precio de venta y se marca como respaldo.
+- **Inventario**: stock por costo vigente (compras, costo manual o receta). Un
+  producto sin costo no suma (se informa aparte a precio de venta, solo como
+  referencia) y los marcados como no valorizables quedan fuera.
 - **Cuentas por pagar**: compras a crédito aún no pagadas, sin importar si se
   registraron desde la caja o desde el balance general.
 - **Ingresos en balance general**: no mueven caja. Los de efectivo o
@@ -89,17 +90,30 @@ def _inventario(
     list[FilaInventarioBalance],
     int,
     float,
+    int,
     dict[int, Producto],
 ]:
+    """Valora el inventario a costo.
+
+    Un producto sin costo registrado **no suma** al inventario: valorarlo a
+    precio de venta inflaba el activo (incluye el margen) y volvía real un
+    stock de relleno. Aparece en la tabla con valor 0 y se informa aparte, a
+    precio de venta, solo como dato de referencia. Los productos marcados con
+    ``valorizar_inventario = False`` (servicios, preparaciones) quedan fuera.
+    """
     productos = db.query(Producto).all()
     por_id = {p.id: p for p in productos}
     items: list[FilaInventarioBalance] = []
     sin_costo = 0
+    no_valorizados = 0
     valor_precio_venta = 0.0
 
     for producto in productos:
         stock = int(producto.stock or 0)
         if stock <= 0:
+            continue
+        if producto.valorizar_inventario is False:
+            no_valorizados += 1
             continue
         info = costos.get(producto.id)
         if info is not None:
@@ -109,10 +123,10 @@ def _inventario(
             costo = info.costo
             origen = info.origen
         else:
-            costo = round(float(producto.precio or 0.0), 2)
-            origen = "Precio de venta"
+            costo = 0.0
+            origen = "Sin costo"
             sin_costo += 1
-            valor_precio_venta += stock * costo
+            valor_precio_venta += stock * float(producto.precio or 0.0)
         valor = round(stock * costo, 2)
         items.append(
             FilaInventarioBalance(
@@ -127,7 +141,7 @@ def _inventario(
         )
 
     items.sort(key=lambda i: (-i.valor, i.nombre.lower()))
-    return items, sin_costo, round(valor_precio_venta, 2), por_id
+    return items, sin_costo, round(valor_precio_venta, 2), no_valorizados, por_id
 
 
 def _resultados(
@@ -309,7 +323,13 @@ def calcular_balance(
     )
 
     costos = _costos_promedio(db)
-    inventario, sin_costo, valor_precio_venta, productos = _inventario(db, costos)
+    (
+        inventario,
+        sin_costo,
+        valor_precio_venta,
+        no_valorizados,
+        productos,
+    ) = _inventario(db, costos)
     resultados = _resultados(db, desde, hasta, costos, productos)
     cuentas, total_pasivos = _cuentas_por_pagar(db)
 
@@ -363,5 +383,6 @@ def calcular_balance(
         total_reservado=total_reservado,
         productos_sin_costo=sin_costo,
         valor_inventario_precio_venta=valor_precio_venta,
+        productos_no_valorizados=no_valorizados,
         compras_credito_pendientes=len(cuentas),
     )

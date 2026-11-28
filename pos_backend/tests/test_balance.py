@@ -130,14 +130,15 @@ def test_balance_valora_inventario_promedio_y_respaldo(client, token_admin):
     assert datos["caja"]["abierta"] is True
     assert datos["caja"]["turno_id"] == turno_id
 
-    # Inventario: 15 * 7.000 + 4 * 8.000 (respaldo a precio de venta).
-    assert datos["activos"]["inventario"] == 137000
+    # Inventario: solo 15 * 7.000. El producto sin costo (4 unidades) no suma;
+    # a precio de venta serían 32.000, que se informan aparte como referencia.
+    assert datos["activos"]["inventario"] == 105000
     assert datos["productos_sin_costo"] == 1
     assert datos["valor_inventario_precio_venta"] == 32000
     assert datos["activos"]["cartera"] == 58000
-    assert datos["activos"]["total"] == 335000
+    assert datos["activos"]["total"] == 303000
     assert datos["pasivos"]["cuentas_por_pagar"] == 80000
-    assert datos["patrimonio"]["total"] == 255000
+    assert datos["patrimonio"]["total"] == 223000
     assert datos["compras_credito_pendientes"] == 1
     assert [c["ingreso_id"] for c in datos["cuentas_por_pagar"]] == [credito["id"]]
     assert datos["cuentas_por_pagar"][0]["proveedor"] == "Proveedor crédito"
@@ -156,8 +157,9 @@ def test_balance_valora_inventario_promedio_y_respaldo(client, token_admin):
         if i["producto_id"] == producto_sin_costo["id"]
     )
     assert item_b["stock"] == 4
-    assert item_b["costo_unitario"] == 8000
-    assert item_b["origen"] == "Precio de venta"
+    assert item_b["costo_unitario"] == 0
+    assert item_b["valor"] == 0
+    assert item_b["origen"] == "Sin costo"
 
     # Resultados: 58.000 vendidos; costo 5*7.000 + 1*8.000 = 43.000.
     assert datos["resultados"]["ventas_netas"] == 58000
@@ -167,6 +169,64 @@ def test_balance_valora_inventario_promedio_y_respaldo(client, token_admin):
     assert datos["resultados"]["utilidad"] == 15000
     assert datos["resultados"]["facturas"] == 2
     assert datos["resultados"]["productos_vendidos_sin_costo"] == 1
+
+
+def test_stock_de_relleno_sin_costo_no_infla_el_inventario(client, token_admin):
+    """Feedback #14: stock de relleno x precio de venta falseaba el balance."""
+    _crear_producto(client, token_admin, "REL1", "Stock de relleno", 6000, stock=29919)
+
+    datos = client.get("/api/balance", headers=auth(token_admin)).json()
+
+    assert datos["activos"]["inventario"] == 0
+    assert datos["productos_sin_costo"] == 1
+    # Solo como referencia: 29.919 * 6.000.
+    assert datos["valor_inventario_precio_venta"] == 179514000
+
+
+def test_producto_no_valorizable_queda_fuera_del_inventario(client, token_admin):
+    _abrir_caja(client, token_admin, efectivo=100000)
+    producto = _crear_producto(client, token_admin, "NV1", "Con costo", 10000)
+    servicio = _crear_producto(client, token_admin, "NV2", "Servicio", 50000, stock=10)
+    _ingreso(
+        client,
+        token_admin,
+        "Efectivo",
+        60000,
+        [
+            {
+                "tipo": "Producto",
+                "producto_id": producto["id"],
+                "cantidad": 10,
+                "costo_unitario": 6000,
+            }
+        ],
+    )
+    # Un producto con costo también se puede excluir: el flag manda.
+    marcado = client.put(
+        f"/api/productos/{producto['id']}",
+        headers=auth(token_admin),
+        json={"valorizar_inventario": False},
+    )
+    assert marcado.status_code == 200, marcado.text
+    assert marcado.json()["valorizar_inventario"] is False
+
+    datos = client.get("/api/balance", headers=auth(token_admin)).json()
+    assert datos["activos"]["inventario"] == 0
+    assert datos["productos_no_valorizados"] == 1
+    # El servicio sin costo sigue contando como "sin costo", no como excluido.
+    assert datos["productos_sin_costo"] == 1
+    assert all(i["producto_id"] != producto["id"] for i in datos["inventario"])
+
+    # Al revertir el flag vuelve a valorizarse a costo: 10 * 6.000.
+    client.put(
+        f"/api/productos/{producto['id']}",
+        headers=auth(token_admin),
+        json={"valorizar_inventario": True},
+    )
+    datos = client.get("/api/balance", headers=auth(token_admin)).json()
+    assert datos["activos"]["inventario"] == 60000
+    assert datos["productos_no_valorizados"] == 0
+    assert servicio["valorizar_inventario"] is True
 
 
 def test_pagar_compra_credito_descuenta_caja_y_quita_pasivo(client, token_admin):
@@ -420,9 +480,10 @@ def test_balance_no_cuenta_devoluciones_ni_pagos_como_gastos(
 
     balance = client.get("/api/balance", headers=auth(token_admin)).json()
     assert balance["caja"]["efectivo"] == 97000
-    # La anulación devolvió la unidad al inventario; sin costo de compra se
-    # valoriza a precio de venta.
-    assert balance["activos"]["inventario"] == 10000
+    # La anulación devolvió la unidad al inventario; sin costo de compra no se
+    # valoriza (a precio de venta sería 10.000, solo como referencia).
+    assert balance["activos"]["inventario"] == 0
+    assert balance["valor_inventario_precio_venta"] == 10000
     assert balance["activos"]["cartera"] == 0
     assert balance["pasivos"]["cuentas_por_pagar"] == 4000
     assert balance["resultados"]["ventas_netas"] == 0
@@ -442,9 +503,9 @@ def test_balance_no_cuenta_devoluciones_ni_pagos_como_gastos(
 
     balance = client.get("/api/balance", headers=auth(token_admin)).json()
     assert balance["caja"]["efectivo"] == 93000
-    assert balance["activos"]["total"] == 103000
+    assert balance["activos"]["total"] == 93000
     assert balance["pasivos"]["cuentas_por_pagar"] == 0
-    assert balance["patrimonio"]["total"] == 103000
+    assert balance["patrimonio"]["total"] == 93000
     assert balance["resultados"]["gastos_caja"] == 3000
     assert balance["resultados"]["gastos_otros"] == 4000
     assert balance["resultados"]["gastos"] == 7000

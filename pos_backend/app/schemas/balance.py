@@ -98,4 +98,6 @@ class BalanceGeneral(BaseModel):
     total_reservado: float
     productos_sin_costo: int
     valor_inventario_precio_venta: float
+    # Productos con stock marcados como "no valorizar" (excluidos del inventario).
+    productos_no_valorizados: int = 0
     compras_credito_pendientes: int

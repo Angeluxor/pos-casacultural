@@ -96,6 +96,7 @@ const DATOS: BalanceGeneral = {
   total_reservado: 30000,
   productos_sin_costo: 0,
   valor_inventario_precio_venta: 0,
+  productos_no_valorizados: 0,
   compras_credito_pendientes: 1,
 }
 

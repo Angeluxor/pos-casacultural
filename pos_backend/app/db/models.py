@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    true,
 )
 from sqlalchemy.orm import relationship
 import enum
@@ -245,6 +246,11 @@ class Producto(Base):
     # caso tiene sentido comparar directamente el costo de compra con el precio
     # de venta (relación CMV/precio 1:1).
     misma_unidad_compra_venta = Column(Boolean, default=True, nullable=False)
+    # False para servicios, preparaciones o productos con stock "de relleno":
+    # no suman al inventario del Balance aunque tengan stock.
+    valorizar_inventario = Column(
+        Boolean, default=True, nullable=False, server_default=true()
+    )
 
     movimientos_kardex = relationship("Kardex", back_populates="producto")
     receta = relationship(

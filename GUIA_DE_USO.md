@@ -66,6 +66,12 @@ Esta es la lista de lo que vendes.
 - Déjala marcada cuando compras y vendes el producto en la misma unidad (por ejemplo, una botella). Así **Costos** puede comparar su costo con el precio de venta.
 - Desmárcala cuando compras por caja o paquete y vendes por unidad: el producto no mostrará la relación CMV/precio en Costos, porque el costo de compra no es comparable con el precio de una sola unidad.
 
+### Contar el producto en el inventario del Balance
+
+- Al crear o editar un producto hay otra casilla, **«Contar este producto en el inventario del Balance»**, marcada por defecto.
+- Desmárcala en servicios (p. ej. un alquiler), preparaciones o productos cuyo stock es solo «de relleno» para poder vender sin que el sistema lo bloquee. El producto se vende igual, pero no suma al inventario ni infla el Balance.
+- Los productos con stock pero sin costo registrado tampoco suman al Balance hasta que registres su costo.
+
 ### Movimientos de stock
 
 - El botón **Stock** abre el formulario para registrar un movimiento de inventario.
@@ -336,7 +342,7 @@ El **Balance** es una foto del negocio en el momento de la consulta. Está en el
   - **Efectivo** y **Banco**: saldo esperado del turno de caja abierto. Si no hay turno abierto, se usan los saldos reales del último cierre. Incluyen el dinero apartado en bolsillos.
   - **Reservado en bolsillos**: dinero apartado para gastos vitales. Incluye los saldos iniciales, que no se descontaron de efectivo/banco.
   - **Disponible para operación**: efectivo + banco menos lo reservado. Es la liquidez que queda para el día a día.
-  - **Inventario**: stock valorizado al **costo vigente** del producto. El costo vigente es el promedio ponderado de las compras; si hay un **costo manual** más reciente, ese manda; y si el producto tiene **receta**, se usa el costo calculado de sus insumos (ver sección 11). Si un producto nunca tuvo costo, se valoriza a **precio de venta** y el sistema lo marca como respaldo.
+  - **Inventario**: stock valorizado al **costo vigente** del producto. El costo vigente es el promedio ponderado de las compras; si hay un **costo manual** más reciente, ese manda; y si el producto tiene **receta**, se usa el costo calculado de sus insumos (ver sección 11). Si un producto nunca tuvo costo, **no suma** al inventario: aparece con valor 0 y origen **Sin costo**, y las notas del Balance indican cuántos son y cuánto serían a precio de venta (solo como referencia). Los productos con la casilla **Contar este producto en el inventario del Balance** desmarcada (servicios, preparaciones, stock de relleno) tampoco suman.
   - **Cartera por cobrar**: saldo pendiente de las facturas no anuladas.
 - **Pasivos**: compras a crédito que todavía no se han pagado, sin importar si se registraron con fuente **Caja activa** o **Balance general**.
 - **Patrimonio**: activos menos pasivos. El sistema no lleva aportes ni retiros de capital, así que es un patrimonio **residual**. Los ingresos de balance general pagados por fuera no mueven caja; su contrapartida queda en este patrimonio.
@@ -430,7 +436,7 @@ El costo se calcula así:
 
 El costo vigente de cada insumo usa las mismas reglas del histórico: receta si es otra preparación, costo manual si existe, o promedio de compras. Por eso una receta puede usar **otra preparación como insumo** (recetas anidadas). El sistema rechaza las recetas que generan un **ciclo** (por ejemplo, A usa B y B usa A).
 
-Si a un insumo le falta el costo, la receta queda **Incompleta** y el sistema indica qué insumos faltan. Mientras esté incompleta, el producto no tiene costo calculado y el Balance lo trata como **sin costo** (usa el precio de venta como respaldo).
+Si a un insumo le falta el costo, la receta queda **Incompleta** y el sistema indica qué insumos faltan. Mientras esté incompleta, el producto no tiene costo calculado y el Balance lo trata como **sin costo** (no suma al inventario).
 
 > **Importante:** la receta **solo calcula el costo**. No descuenta insumos del inventario ni suma stock de la preparación al vender. El stock de la preparación se sigue manejando con **Movimientos de stock**, como cualquier otro producto; recuerda cargarle stock antes de venderla.
 
@@ -452,7 +458,7 @@ El **Balance general** usa el costo vigente de cada producto:
 - Los productos con compras se valorizan al promedio ponderado.
 - Los productos con costo manual usan ese costo.
 - Las preparaciones con receta usan el costo calculado de la receta, tanto para el **inventario** como para el **costo de ventas**.
-- Si a una preparación le falta algún costo, el Balance la marca como **sin costo** y usa el precio de venta como respaldo.
+- Si a una preparación le falta algún costo, el Balance la marca como **sin costo** y no la suma al inventario.
 
 La columna **Origen del costo** del inventario indica si el costo viene del promedio de compras, de un costo manual o de una receta.
 
@@ -623,7 +629,8 @@ El sistema se adapta a pantallas pequeñas:
 | No puedo registrar un ingreso porque no hay caja abierta | Abre la caja o elige fuente **Balance general** si la compra ya se pagó por fuera del POS. |
 | Un ingreso de balance general no cambió la caja | Es el comportamiento esperado: esa fuente no genera movimientos de caja. Si el dinero sí salió de la caja, registra la salida manual correspondiente o consulta a un administrador. |
 | No puedo pagar una compra a crédito | Verifica que la caja esté abierta, que la compra sea **Crédito**, que no esté pagada y que tengas el permiso `ingresos.pagar`. |
-| El balance muestra un producto a precio de venta | Ese producto no tiene costo de compra registrado; el sistema usa el precio de venta como respaldo. Registra su costo en un ingreso para corregirlo. |
+| El balance muestra un producto «Sin costo» con valor 0 | Ese producto tiene stock pero no costo registrado, así que no suma al inventario. Registra su costo en un ingreso (o un costo manual en Costos). Si es un servicio o su stock es solo de relleno, desmarca **Contar este producto en el inventario del Balance** en Productos → Editar. |
+| El inventario del balance es enorme comparado con lo que hay en bodega | Revisa el stock de los productos con más valor: un stock mal digitado (p. ej. 29.919 en vez de 19) o de relleno infla el inventario. Corrígelo con un **Ajuste** en Productos → Stock. |
 | Cometí un error en una venta | Anula la factura (con motivo) y regístrala de nuevo correctamente. |
 
 ---

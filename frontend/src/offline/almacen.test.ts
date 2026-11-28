@@ -31,6 +31,7 @@ const PRODUCTO: Producto = {
   precio: 1000,
   stock: 10,
   misma_unidad_compra_venta: true,
+  valorizar_inventario: true,
 }
 
 const USUARIO: UsuarioSesion = {

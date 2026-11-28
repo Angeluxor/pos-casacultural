@@ -17,7 +17,7 @@ export type FilaInventarioBalance = {
   stock: number
   costo_unitario: number
   valor: number
-  origen: 'Costo promedio' | 'Precio de venta'
+  origen: 'Costo promedio' | 'Costo manual' | 'Receta' | 'Sin costo'
 }
 
 export type CuentaPorPagar = {
@@ -97,6 +97,7 @@ export type BalanceGeneral = {
   total_reservado: number
   productos_sin_costo: number
   valor_inventario_precio_venta: number
+  productos_no_valorizados: number
   compras_credito_pendientes: number
 }
 
